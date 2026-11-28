@@ -91,6 +91,13 @@ NSIM_G = 21_333  # 2 × 21.333 ≈ 42.667 = 1/3 dari 128.000 simulasi X → bobo
 GIFT24 = (pd.Timestamp("2024-01-01", tz="UTC+07:00"), pd.Timestamp("2024-09-01", tz="UTC+07:00"))
 GIFTNOW = (pd.Timestamp("2026-01-01", tz="UTC+07:00"), pd.Timestamp("2026-12-31", tz="UTC+07:00"))
 GIFT_MIN_LIVE = 5
+# versi 5.1: efek kelangkaan. Member yang jarang live tampak lebih "ramai" per live (dukungan terkumpul di lebih
+# sedikit live). (1) Generasi muda (gen ≥ 10) mendapat fitur frekuensi live (z log live/bulan dalam kohort) di
+# keluarga gift; senior tidak (frekuensi mereka mencerminkan jadwal, dan statusnya sudah menentukan). Bobotnya
+# diestimasi Tobit dari 2024. (2) Gift dari sedikit live kurang dipercaya: z gift ditarik ke rata-rata kohort
+# dengan faktor n/(n + GIFT_SHRINK_K).
+GIFT_FREQ = False  # diuji (5.1-frek): arah benar, akurasi 2024 tidak naik → hanya pembanding
+GIFT_SHRINK_K = 10
 TOL = 0.07  # toleransi kalibrasi persistensi
 ZONES =[(0.9, "Sangat mungkin"), (0.7, "Cenderung masuk"), (0.3, "Persaingan ketat"), (0.1, "Perlu lonjakan"),
          (0.0, "Berat")]
@@ -297,8 +304,11 @@ def _gift_window(L, lo, hi):
     w = L[(L.mulai >= lo) & (L.mulai < hi)].copy()
     pm = w.groupby("platform").gift_idr.median()
     w["gift_setara_idn"] = w.gift_idr / w.platform.map(pm) * pm["IDN"]
-    return w.groupby("member").agg(n=("id", "size"), med=("gift_setara_idn", "median"),
-                                   porsi_sr=("platform", lambda s_: float((s_ == "SHOWROOM").mean())))
+    g = w.groupby("member").agg(n=("id", "size"), med=("gift_setara_idn", "median"),
+                                porsi_sr=("platform", lambda s_: float((s_ == "SHOWROOM").mean())))
+    bulan = max((min(hi, w.mulai.max()) - lo).days / 30.44, 1.0)
+    g["per_bulan"] = g.n / bulan
+    return g
 
 
 def gift_features(d):
@@ -323,17 +333,31 @@ def gift_features(d):
     d["log_gift"] = np.where(ok, np.log10(d.gift_median_per_live.fillna(0) + 1), np.nan)
     grp = d[ok & ~lulus].groupby("kohort_gift").log_gift
     mu, sd = grp.mean(), grp.std(ddof=1)
-    d["z_gift_kohort"] = (d.log_gift - d.kohort_gift.map(mu)) / d.kohort_gift.map(sd)
+    rel = d.n_live_gift / (d.n_live_gift + GIFT_SHRINK_K)  # kepercayaan gift menurut jumlah live
+    d["z_gift_kohort_mentah"] = (d.log_gift - d.kohort_gift.map(mu)) / d.kohort_gift.map(sd)
+    d["z_gift_kohort"] = d.z_gift_kohort_mentah * rel
     d["gift_diimputasi"] = (~ok).astype(int)  # tanpa data gift cukup → rata-rata kohort (netral)
-    d["log_gift_isi"] = d.log_gift.fillna(d.kohort_gift.map(mu))
+    d["log_gift_isi"] = (d.kohort_gift.map(mu) + rel * (d.log_gift - d.kohort_gift.map(mu))).fillna(d.kohort_gift.map(mu))
     d["z_gift_kohort_isi"] = d.z_gift_kohort.fillna(0.0)
+    d["live_per_bulan"] = key.map(gn.per_bulan)
+    lf = np.where(ok, np.log10(d.live_per_bulan.fillna(1)), np.nan)
+    d["log_frek"] = lf
+    gf = d[ok & ~lulus].groupby("kohort_gift").log_frek
+    d["z_frek_kohort"] = ((d.log_frek - d.kohort_gift.map(gf.mean())) / d.kohort_gift.map(gf.std(ddof=1))).fillna(0.0)
     # --- 2024 (pra-voting): untuk melatih pada suara 2024 (fitur diukur SEBELUM hasil)
     d["n_live_gift24"] = key.map(g24.n)
     d["gift_median_per_live24"] = key.map(g24.med)
     ok24 = d.n_live_gift24 >= GIFT_MIN_LIVE
-    d["log_gift24"] = np.where(ok24, np.log10(d.gift_median_per_live24.fillna(0) + 1), np.nan)
-    grp24 = d[ok24].groupby("kohort_gift").log_gift24  # kohort 2024: ≤9, 10–11, 12 (gen 13+ belum ada)
-    d["z_gift24_kohort"] = (d.log_gift24 - d.kohort_gift.map(grp24.mean())) / d.kohort_gift.map(grp24.std(ddof=1))
+    rel24 = d.n_live_gift24 / (d.n_live_gift24 + GIFT_SHRINK_K)
+    lg24 = np.log10(d.gift_median_per_live24.fillna(0) + 1)
+    grp24 = d[ok24].assign(l=lg24).groupby("kohort_gift").l  # kohort 2024: ≤9, 10–11, 12 (gen 13+ belum ada)
+    m24k = d.kohort_gift.map(grp24.mean())
+    d["log_gift24"] = np.where(ok24, m24k + rel24 * (lg24 - m24k), np.nan)
+    d["z_gift24_kohort"] = (lg24 - m24k) / d.kohort_gift.map(grp24.std(ddof=1)) * rel24
+    d.loc[~ok24, "z_gift24_kohort"] = np.nan
+    d["log_frek24"] = np.where(ok24, np.log10(key.map(g24.per_bulan).fillna(1)), np.nan)
+    gf24 = d[ok24].groupby("kohort_gift").log_frek24
+    d["z_frek24_kohort"] = ((d.log_frek24 - d.kohort_gift.map(gf24.mean())) / d.kohort_gift.map(gf24.std(ddof=1))).fillna(0.0)
     d["gift24_ada"] = ok24.astype(int)
     # penyetaraan skala gift mentah 2026 → 2024 lewat member yang punya data di kedua jendela (rata-rata & sebaran)
     a = ok & ok24 & ~lulus
@@ -355,6 +379,9 @@ def design_now(frame, spec, mx, sx, period="kini"):
     elif spec == "GR":
         v = frame.log_gift24 if period == "2024" else frame.log_gift_isi_skala24
         cols.append(((v.fillna(mx) if period == "2024" else v).to_numpy(float) - mx) / sx)
+    if spec in GIFT_SPECS and GIFT_FREQ:  # frekuensi live, hanya generasi muda
+        fz = frame.z_frek24_kohort if period == "2024" else frame.z_frek_kohort
+        cols.append(fz.fillna(0.0).to_numpy(float) * (1 - frame.senior.to_numpy(float)))
     return np.column_stack(cols)
 
 
@@ -388,7 +415,7 @@ def fit_now(d, spec, rng):
            .agg(n=("p", "size"), rerata_peluang=("p", "mean"), benar_masuk=("masuk", "sum")).reset_index())
     cal["bin"] = cal["bin"].astype(str)
     fitur = ["senior (gen ≤ 9)"] + ({"GK": ["z median gift per live 2024 dalam kohort"],
-                                     "GR": ["z median gift per live 2024 (mentah)"]}.get(spec, []))
+                                     "GR": ["z median gift per live 2024 (mentah)"]}.get(spec, []) + (["frekuensi live (gen ≥ 10)"] if spec in GIFT_SPECS and GIFT_FREQ else []))
     res = {"spec": spec, "fitur": fitur, "n_latih": len(tr), "masuk24_latih": k24,
            "beta": [round(float(v), 4) for v in beta], "sigma": round(s, 4),
            "loo_auc_masuk24": round(auc(X[:, 1], top) if spec == "GS" else auc(loo, top), 3),
@@ -498,7 +525,7 @@ class NowScenario(Scenario):
         self.fit = fits[spec]
         self.pool = pool
         self.n = len(pool)
-        self.feats = ["senior"] + ([] if spec == "GS" else ["gift"])
+        self.feats = ["senior"] + ([] if spec == "GS" else ["gift"]) + (["frek"] if spec in GIFT_SPECS and GIFT_FREQ else [])
         Z = design_now(pool, spec, self.fit["mx"], self.fit["sx"])[:, 1:]  # gift 2026 → ramal
         Z24 = design_now(pool, spec, self.fit["mx"], self.fit["sx"], "2024")[:, 1:]  # gift 2024 → residu suara 2024
         self.zc_raw, self.zc, self.zn, self.tr = {None: Z24}, {None: Z24}, {None: Z}, {}
@@ -767,7 +794,7 @@ def main():
     sc_tab.to_csv(OUT / "skenario.csv", index=False)
     g13 = (pool.generasi == 13).to_numpy()
     summary = {
-        "versi": "5 (keluarga gift dilatih gift pra-voting 2024, diramal dari gift 2026 penuh; 28 Nov 2026)",
+        "versi": "5.1 (gift 2024→2026 + koreksi gift dari sedikit live; 28 Nov 2026)",
         "backtest_2024": {s: f["summary"] for s, f in fits.items()},
         "catatan_backtest": "X diukur di siklus yang sama dengan suara 2024 → kemungkinan terlalu optimistis, bukan uji ramalan. Spesifikasi M: rata-rata 13 jendela mention 19 hari. Keluarga gift (GK/GR/GS): fitur diukur 2026, SESUDAH hasil 2024, di 37 kandidat yang masih aktif → batas atas.",
         "lambda_rentang_gift": [round(v, 2) for v in lam_gift],

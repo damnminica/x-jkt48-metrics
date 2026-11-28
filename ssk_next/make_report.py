@@ -161,7 +161,7 @@ def main():
     grad_names = ", ".join(_gn[:-1]) + " & " + _gn[-1] if len(_gn) > 1 else "".join(_gn)
     grad_when = "; ".join(f"{r.panggilan} ({r.catatan})" for r in grad.itertuples())
     info = [
-        ("Model zona 24 besar SSK JKT48 berikutnya (versi 5, 28 Nov 2026: gift live 2024 + 2026; Lily umumkan lulus → tidak dihitung)", ""),
+        ("Model zona 24 besar SSK JKT48 berikutnya (versi 5.1, 28 Nov 2026: gift live 2024 + 2026; Lily umumkan lulus → tidak dihitung)", ""),
         ("Untuk apa", "Perkiraan peluang tiap member aktif masuk 24 besar Senbatsu Sousenkyo berikutnya dari data yang kita "
                       "punya: hasil SSK 2024, metrik X member (like, frekuensi post, mention fans), gift live IDN/Showroom "
                       "2026, dan riwayat SSK 2014–2019. Versi sementara: SSK berikut belum diumumkan."),
@@ -182,7 +182,7 @@ def main():
                                 "dirata-rata ke IDR oleh situs; 28 baris dobel dihitung sekali). Fitur = MEDIAN gift per live "
                                 "(tahan live 'paus'), gift Showroom disetarakan ke IDN dengan median per platform. Dua jendela: "
                                 "LATIH = pra-voting 1 Jan – 31 Agu 2024 (diukur SEBELUM hasil), RAMAL = 1 Jan – akhir data 2026. "
-                                "Member dengan < 5 live di jendela diisi rata-rata generasinya. Keluarga ini: suara 2024 ~ senior "
+                                "Member dengan < 5 live di jendela diisi rata-rata generasinya; gift dari sedikit live ditarik ke rata-rata angkatan (faktor n ÷ (n + 10), versi 5.1). Keluarga ini: suara 2024 ~ senior "
                                 f"(gen ≤ 9) + gift 2024, pada {GK['n_latih']} kandidat 2024 yang ada di data live ({GK['masuk24_latih']} masuk 24 besar; "
                                 "11 kandidat yang sudah keluar tidak ada di data). Gift 2026 mentah disetarakan ke skala 2024 lewat "
                                 f"{summ['gift_data']['anchor_n']} member yang punya data di kedua jendela (korelasi peringkat gift 2024 vs 2026 "

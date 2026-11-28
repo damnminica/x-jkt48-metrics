@@ -6,7 +6,7 @@ Laporan ini memperkirakan peluang tiap member aktif masuk 24 besar Senbatsu Sous
 - gift live IDN dan Showroom 2024–2026,
 - riwayat SSK 2014–2019.
 
-Ini versi 5 (28 November 2026). Dibanding versi 4.1 (26 November, Lily tidak lagi dihitung karena mengumumkan akan segera lulus), keluarga gift kini belajar dari gift live **sebelum voting 2024** dan meramal dari gift **sepanjang 2026**. Data mention 26 Okt – 13 Nov 2026. SSK berikutnya belum diumumkan.
+Ini versi 5.1 (28 November 2026). Keluarga gift belajar dari gift live **sebelum voting 2024**, meramal dari gift **sepanjang 2026**, dan kurang mempercayai gift member yang live-nya sedikit. Lily tidak dihitung karena mengumumkan akan segera lulus (versi 4.1). Data mention 26 Okt – 13 Nov 2026. SSK berikutnya belum diumumkan.
 
 ## Ringkasan
 
@@ -18,26 +18,27 @@ Ini versi 5 (28 November 2026). Dibanding versi 4.1 (26 November, Lily tidak lag
   - Bobot gift tetap 1/4 (keputusan penilaian, dipertahankan di versi 5 walaupun uji gift kini lebih kuat); Excel juga memuat hasil dengan bobot 0 (= cara versi 3, tanpa gift) dan 1/3.
 - **Seberapa pasti zonanya, dilihat dari tiga ukuran:**
   - **32 dari 47 member** zonanya sama tanpa dan dengan mention.
-  - **18 member** zonanya sama di ketiga keluarga.
+  - **17 member** zonanya sama di ketiga keluarga.
   - **35 member** zonanya tidak berubah, berapa pun bobot gift (0, 1/4, atau 1/3).
-  - Angka 18 yang lebih kecil bukan tanda model memburuk. Untuk member lain, data X dan data gift memang tidak sepakat.
+  - Angka 17 yang lebih kecil bukan tanda model memburuk. Untuk member lain, data X dan data gift memang tidak sepakat.
 - **17 member berpeluang ≥70%.** Jumlah peluang mereka 14,8: kalau semuanya ikut, rata-rata sekitar 15 dari 17 masuk, tapi tidak bisa ditentukan siapa yang meleset. Sekitar 9–11 kursi lain terbuka.
   - Zona *sangat mungkin* (≥90%): Christy, Fiony, Freya, Oniel, Jessi, Marsha, Muthe, Gita. Jessi, Marsha, Muthe, dan Gita hanya tipis di atas 90% (91–92%), jadi masih di tepi zona.
   - Erine ada di *cenderung masuk* (88%); tanpa gift ia di *sangat mungkin* (96%). Gift-nya tinggi di generasinya, tetapi keluarga gift memberi semua member non-senior baseline yang jauh lebih rendah daripada senior.
-- **18 member tetap di atas 50% di kedelapan belas skenario.** Rata-rata sekitar 3 dari mereka tetap diperkirakan meleset.
+- **19 member tetap di atas 50% di kedelapan belas skenario.** Rata-rata sekitar 3 dari mereka tetap diperkirakan meleset.
 - **19 dari 20 member 24 besar 2024 yang masih aktif ada di 24 teratas model** (urutan peluang tanpa syarat); Ella tepat di luarnya.
-  - Di sekitar batas 24 kursi peluangnya sangat rapat: Nala, Kimmy, Anindya, Intan, dan Ella hanya berselisih sekitar 2 poin (49,7–51,7% tanpa syarat).
+  - Di sekitar batas 24 kursi peluangnya sangat rapat: Nala, Anindya, Intan, Ella, dan Kimmy hanya berselisih sekitar 2 poin (49,6–51,6% tanpa syarat).
   - Siapa yang tercakup di 24 teratas berganti tergantung ukuran peluang yang dipakai (jika ikut atau tanpa syarat).
-  - Pendatang baru di 24 teratas: Oline, Aralie, Nala, Kimmy, Anindya.
+  - Pendatang baru di 24 teratas: Oline, Aralie, Nala, Anindya, Intan.
 - **Generasi 13 diperkirakan mendapat sekitar 2–3 kursi:** 2,9 kursi bila semua ikut, 2,3 setelah kemungkinan mundur dihitung.
 - **Indah, Nachia, dan Lily tidak dihitung.** Indah dan Nachia sudah mengumumkan lulus pada Oktober 2026. Lily mengumumkan akan segera lulus pada 26 November 2026 (info user), jadi kemungkinan besar tidak ikut SSK berikutnya; di versi 4 ia masih dihitung (61%, zona *persaingan ketat*).
   - Keluarnya Lily menaikkan peluang *jika ikut* **semua** member lain, rata-rata sekitar 2 poin: kira-kira 1,2 poin karena satu pesaing hilang, dan 0,7 poin karena Lily ikut dihitung sebagai kandidat 2024 yang keluar (laju keluar kandidat tak berperingkat naik dari 19% ke 21% per tahun). Kenaikan terbesar sekitar 3–5 poin (Lana). Peluang *tanpa syarat* naik rata-rata sekitar 1 poin dan sedikit turun untuk beberapa kandidat 2024 tak berperingkat (misalnya Oline), karena laju keluar mereka sendiri ikut naik.
   - Seandainya hanya Indah yang tetap ikut, peluangnya sekitar 98%; untuk Lily sekitar 60%, hampir sama dengan angkanya di versi 4.
 - **Yang diubah oleh data gift:**
   - Zona 10 member berubah dibanding hasil tanpa gift (bobot 0, cara versi 3).
-  - Empat member bergeser ≥10 poin: Nala −11, Lia −10, Lulu +11, Heidi +10.
-  - Kursi 13 senior naik dari 11,0 ke 11,4.
-  - Dibanding versi 4.1 (gift 2026 untuk melatih), hasil utama hanya bergeser rata-rata 0,8 poin dan tidak ada zona yang berubah. Kimmy naik paling banyak (+5 poin) karena kini punya data gift; Ella dan Trisha turun sekitar 3 poin.
+  - Empat member bergeser ≥10 poin: Lia −11, Nala −11, Lulu +10, Heidi +11.
+  - Kursi 13 senior naik dari 11,0 ke 11,3.
+  - Dibanding versi 4.1 (gift 2026 untuk melatih), hasil utama hanya bergeser rata-rata sekitar 1 poin dan tidak ada zona yang berubah.
+- **Efek kelangkaan (temuan):** member yang jarang live tampak lebih "ramai" per live, karena dukungannya terkumpul di lebih sedikit live (korelasi jumlah live vs pemberi gift per live −0,62; frekuensi post vs like per post −0,82). Model kini kurang mempercayai gift dari sedikit live (Kimmy hanya 5 live di 2026: 67% → 63% di keluarga gift). Menambahkan frekuensi live sebagai fitur untuk generasi muda arahnya benar, tapi tidak menaikkan ketepatan di uji 2024, jadi hanya dipakai sebagai pembanding.
 - **Perkiraan ketepatan:**
   - Di uji SSK 2024, model menebak benar 19–21 dari 24. Angka itu kemungkinan besar terlalu optimistis.
   - Untuk SSK berikutnya, model sendiri memperkirakan **sekitar 17 dari 24** tebakannya benar.
@@ -66,8 +67,9 @@ Ini versi 5 (28 November 2026). Dibanding versi 4.1 (26 November, Lily tidak lag
 - **Gift live:** median gift per live di dua jendela: **1 Jan – 31 Agu 2024** (sebelum voting, untuk melatih) dan **2026 penuh** (untuk meramal).
   - Median dipakai supaya satu-dua live dengan gift sangat besar tidak mendominasi.
   - Gift Showroom disetarakan ke skala IDN dengan median per platform di tiap jendela (Showroom ±3,0× IDN di 2024, ±1,1× di 2026).
-  - Gift mentah 2026 disetarakan ke skala 2024 lewat 36 member yang punya data di kedua jendela. Urutan gift mereka cukup stabil (korelasi peringkat 0,60).
+  - Gift mentah 2026 disetarakan ke skala 2024 lewat 36 member yang punya data di kedua jendela. Urutan gift mereka cukup stabil (korelasi peringkat 0,59).
   - Member dengan kurang dari 5 live di jendela 2026 (hanya Freya) diisi rata-rata kohortnya, yang berarti netral.
+  - Gift dari sedikit live kurang dipercaya: posisi gift ditarik ke rata-rata angkatan dengan faktor jumlah live ÷ (jumlah live + 10). Contohnya 5 live dipercaya sepertiga, 100 live sekitar 90%.
 
 ## 2. Uji di SSK 2024
 
@@ -86,7 +88,7 @@ Keluarga gift diuji dengan cara yang sama, memakai gift **Januari–Agustus 2024
 |---|---|---|---|
 | AUC masuk/tidak 24 besar | 0,83 | 0,95 | 0,96 |
 | Tebakan yang benar (dari 21) | ±16* | 18 | 18 |
-| Brier score | 0,138 | 0,103 | 0,097 |
+| Brier score | 0,138 | 0,099 | 0,093 |
 
 *Senior saja hanya punya dua nilai, jadi AUC dan tebakannya dihitung dalam sampel (seri = 0,5); hanya Brier-nya hasil leave-one-out.
 
@@ -117,7 +119,7 @@ Versi 4 melatih dengan gift 2026, sesudah hasil 2024 diketahui, sehingga ujinya 
      - **gift dalam generasi:** posisi gift member dibanding generasinya sendiri (kohort ≤9, 10–11, 12, 13, 14);
      - **gift mentah:** level gift apa adanya.
    - Dua varian dipakai karena "level" gen 13–14 tidak bisa dipastikan dari data 2024.
-   - Dengan gift 2024 untuk melatih dan gift 2026 untuk meramal, keluarga ini sama "ingat"-nya dengan riwayat JKT48 (korelasi 0,32 pada λ = 0). Jadi λ sekitar 0–0,05, tanpa pengali derau (versi 4 butuh pengali 1,2–1,25).
+   - Dengan gift 2024 untuk melatih dan gift 2026 untuk meramal, keluarga ini sedikit lebih "ingat" daripada riwayat JKT48 (korelasi 0,35 vs 0,32 pada λ = 0). Jadi λ = 0 dan derau ramalannya diperbesar 1,15 kali (versi 4 butuh 1,2–1,25).
 4. **Keikutsertaan.**
    - Dari 51 kandidat 2024, 14 sudah keluar atau mengumumkan lulus: 4 dari 24 yang berperingkat dan 10 dari 27 yang tidak (termasuk Lily).
    - Laju ini (sekitar 9% per tahun untuk member 24 besar 2024, sekitar 21% untuk lainnya) dipakai untuk satu tahun ke depan.
@@ -157,22 +159,22 @@ Versi 4 melatih dengan gift 2026, sesudah hasil 2024 diketahui, sehingga ujinya 
 
 - **Gift adalah pembeda kuat di dalam generasi, tetapi tidak di seluruh member.**
   - **Di seluruh member, gift tidak membedakan siapa yang masuk 24 besar 2024.** Senior bergift per live lebih kecil, padahal semua senior yang masih aktif masuk.
-  - **Di dalam generasi, gift adalah pembeda terkuat.** Dengan gift sebelum voting 2024 dan kohort model (gen 10–11 digabung), AUC gift 0,95 dari 65 pasangan member satu generasi. (Telaah awal dengan gift 2026: AUC 0,87, sedangkan like X hanya 0,61 kini dan 0,67 di 2024.)
+  - **Di dalam generasi, gift adalah pembeda terkuat.** Dengan gift sebelum voting 2024 dan kohort model (gen 10–11 digabung), AUC gift 0,94 dari 65 pasangan member satu generasi. (Telaah awal dengan gift 2026: AUC 0,87, sedangkan like X hanya 0,61 kini dan 0,67 di 2024.)
   - **Karena itu, gift baru menambah informasi bila model juga tahu siapa senior.** Setelah senior dan gift masuk, like dan mention kini tidak menambah apa-apa lagi.
-- **Gift cukup stabil dari waktu ke waktu.** Dalam beberapa bulan urutannya hampir sama (paruh Jul–Sep vs Sep–Nov 2026: korelasi 0,85); dari 2024 ke 2026 lebih longgar (korelasi 0,60).
-- **Gift tidak mengurutkan besar suara.** Di antara 7 member muda yang masuk 24 besar 2024, gift justru berlawanan arah dengan suara (korelasi −0,43). Jadi gift membantu memisahkan masuk dan tidak, bukan urutan di dalam 24 besar.
+- **Gift cukup stabil dari waktu ke waktu.** Dalam beberapa bulan urutannya hampir sama (paruh Jul–Sep vs Sep–Nov 2026: korelasi 0,85); dari 2024 ke 2026 lebih longgar (korelasi 0,59).
+- **Gift tidak mengurutkan besar suara.** Di antara 7 member muda yang masuk 24 besar 2024, gift tidak searah dengan besar suara (korelasi −0,21). Jadi gift membantu memisahkan masuk dan tidak, bukan urutan di dalam 24 besar.
 - **Arah perubahan dibanding hasil tanpa gift (cara versi 3):**
-  - **Naik:** senior dengan X sedang (Lulu +11, Olla +6, Eli +5, Kathrina +4; Marsha, Jessi, Muthe, dan Gita naik ke *sangat mungkin*) dan member muda dengan gift tinggi di generasinya (Heidi +10, Ekin +6, Giaa +6, Mikaela +4).
-  - **Turun:** member gen 10–12 yang peluang keluarga X-nya tinggi tetapi gift-nya sedang atau rendah di generasinya (Nala −11, Lia −10, Aralie −7, Anindya −7, Levi −5). Erine (−8) dan Oline (−6) justru bergift tinggi di generasinya; mereka turun karena keluarga gift memberi semua member non-senior baseline jauh lebih rendah daripada senior.
-  - Rata-rata pergeseran 3,9 poin per member.
+  - **Naik:** senior dengan X sedang (Lulu +10, Olla +5, Eli +3, Kathrina +4; Marsha, Jessi, Muthe, dan Gita naik ke *sangat mungkin*) dan member muda dengan gift tinggi di generasinya (Heidi +11, Ekin +7, Giaa +6, Mikaela +4).
+  - **Turun:** member gen 10–12 yang peluang keluarga X-nya tinggi tetapi gift-nya sedang atau rendah di generasinya (Lia −11, Nala −11, Aralie −7, Anindya −7, Levi −5). Erine (−7) dan Oline (−6) justru bergift tinggi di generasinya; mereka turun karena keluarga gift memberi semua member non-senior baseline jauh lebih rendah daripada senior.
+  - Rata-rata pergeseran 3,7 poin per member.
 - **8 trainee gen-14 tanpa akun X (baru terlihat lewat gift):**
-  - Kalau kedelapannya ikut, keluarga gift memperkirakan mereka bersama-sama mengambil sekitar 2,8 kursi.
-  - Itu bisa menurunkan peluang member lain sampai sekitar 2 poin di hasil utama (sampai 9–10 poin di keluarga gift sendiri).
+  - Kalau kedelapannya ikut, keluarga gift memperkirakan mereka bersama-sama mengambil sekitar 2,9 kursi.
+  - Itu bisa menurunkan peluang member lain sampai sekitar 2 poin di hasil utama (sampai sekitar 10 poin di keluarga gift sendiri).
   - Perkiraan per orang terlalu kasar. Di Excel hanya ditampilkan sebagai pita rendah/sedang.
 - **Tingkat kepercayaan: sedang–rendah.** Alasannya:
   1. Bukti untuk member muda bersandar pada 7 orang yang masuk 24 besar 2024.
   2. Kandidat yang sudah keluar tidak ada di data live, jadi pelatihan gift hanya pada member yang bertahan.
-  3. Efek senior berasal dari satu edisi, karena semua senior 2024 yang masih aktif masuk 24 (Flora, gen 8, tidak masuk tetapi sudah keluar dari grup). Di keluarga gift, 13 senior mendapat sekitar 12,6 kursi. Riwayat 2014–2019 menunjukkan 1–2 member mapan biasanya keluar 24 besar setiap edisi. Keluarga X (11,0 kursi) lebih dekat ke riwayat.
+  3. Efek senior berasal dari satu edisi, karena semua senior 2024 yang masih aktif masuk 24 (Flora, gen 8, tidak masuk tetapi sudah keluar dari grup). Di keluarga gift, 13 senior mendapat sekitar 12,4 kursi. Riwayat 2014–2019 menunjukkan 1–2 member mapan biasanya keluar 24 besar setiap edisi. Keluarga X (11,0 kursi) lebih dekat ke riwayat.
   4. Gift 2024 dan 2026 hanya cukup stabil (korelasi 0,60); data IDN Feb, Mar, dan Mei 2024 tipis. Fiony dinilai dari 19 live 2026, sebagian besar di Showroom.
 
 ## 6. Hasil per zona (peluang jika ikut, rata-rata berbobot 3 keluarga)
@@ -181,25 +183,25 @@ Tanda * berarti zonanya tidak sama di ketiga keluarga model.
 
 | Zona | Member |
 |---|---|
-| **Sangat mungkin** (≥90%) | Christy 98% · Fiony 97% · Freya 96% · Oniel 94%* · Jessi 92%* · Marsha 91%* · Muthe 91%* · Gita 91%* |
-| **Cenderung masuk** (70–90%) | Feni 89%* · Erine 88%* · Kathrina 86%* · Delynn 83%* · Oline 82%* · Olla 81%* · Aralie 76%* · Gracie 74% · Lana 73%* |
-| **Persaingan ketat** (30–70%) | Eli 68%* · Nala 66%* · Kimmy 65%* · Anindya 65%* · Lulu 64%* · Intan 64%* · Greesel 64% · Lia 63%* · Trisha 59% · Michie 56% · Levi 55% · Ella 55% · Fritzy 52% · Ekin 50% · Virgi 47% · Cynthia 47% · Raisha 46% · Jemima 43%* · Ribka 40%* · Lyn 36%* · Mikaela 36%* · Nayla 31%* |
-| **Perlu lonjakan** (10–30%) | Heidi 26%* · Danella 25% · Giaa 19%* · Maira 18% · Rara 16% · Daisy 15% · Rilly 12%* · Elin 12%* |
+| **Sangat mungkin** (≥90%) | Christy 98% · Fiony 97% · Freya 95% · Oniel 93%* · Jessi 91%* · Marsha 91%* · Gita 91%* · Muthe 91%* |
+| **Cenderung masuk** (70–90%) | Feni 89%* · Erine 88%* · Kathrina 86%* · Delynn 84%* · Oline 83%* · Olla 80%* · Aralie 76%* · Gracie 74% · Lana 73%* |
+| **Persaingan ketat** (30–70%) | Eli 67%* · Nala 66%* · Anindya 65%* · Intan 65%* · Greesel 64% · Lulu 64%* · Kimmy 63%* · Lia 62%* · Trisha 60% · Michie 57% · Levi 55% · Ella 55% · Fritzy 52% · Ekin 51%* · Virgi 48% · Cynthia 47% · Raisha 46% · Jemima 44%* · Ribka 40%* · Lyn 36%* · Mikaela 36%* · Nayla 31%* |
+| **Perlu lonjakan** (10–30%) | Heidi 27%* · Danella 25% · Giaa 19%* · Maira 18% · Rara 16% · Daisy 15% · Rilly 12%* · Elin 12%* |
 | **Berat** (<10%) | — (tidak ada member di zona ini) |
 
-**Di tepi zona** (±3 poin dari batas, sehingga label zonanya mudah bergeser): Jessi, Marsha, Muthe, Gita, Feni, Erine, Eli, Nayla, Rilly, Elin.
+**Di tepi zona** (±3 poin dari batas, sehingga label zonanya mudah bergeser): Jessi, Marsha, Gita, Muthe, Feni, Erine, Nayla, Rilly, Elin.
 
 **Yang paling bergantung pada asumsi λ** terbagi dua kelompok. Angkanya adalah hasil utama dengan λ tetap di semua keluarga.
 - **Terangkat oleh suara 2024 di luar X:**
   - Feni: 56% bila λ = 0, 97% bila λ = 0,8.
   - Lana: 54% → 93%.
-  - Lia: 56% → 84%.
-  - Jessi: 75% → 98%.
+  - Lia: 56% → 83%.
+  - Jessi: 74% → 98%.
   - Muthe: 77% → 97%.
 - **Tertahan olehnya:**
-  - Ella: 70% → 44%.
-  - Michie: 70% → 42%.
-  - Cynthia: 59% → 35%.
+  - Ella: 71% → 48%.
+  - Michie: 71% → 43%.
+  - Cynthia: 60% → 36%.
 
 λ = 0 berarti tidak ada kelebihan atau kekurangan suara 2024 di luar X yang terbawa. λ = 0,8 berarti 80% darinya ikut terbawa (penuh = 1). Kekuatan X sendiri dibawa terpisah.
 
@@ -211,11 +213,11 @@ Grafik kedua menunjukkan ke mana janji X tiap member bergeser sampai hari ini (h
 
 ![Janji X 2024 ke janji X hari ini, dibanding suara 2024](fig_lambda_kini.png)
 
-**Rentang terlebar kini milik member yang dinilai berlawanan oleh X dan gift:** Lulu 35–98%, Nala 26–85%, Heidi 7–64%.
+**Rentang terlebar kini milik member yang dinilai berlawanan oleh X dan gift:** Lulu 35–97%, Nala 24–85%, Heidi 7–67%.
 
-**Generasi 13 tetap salah satu ketidakpastian terbesar.** Kursinya 2,7 menurut keluarga X dan 3,6 menurut keluarga gift. Rentang antar skenario:
+**Generasi 13 tetap salah satu ketidakpastian terbesar.** Kursinya 2,7 menurut keluarga X dan 3,7 menurut keluarga gift. Rentang antar skenario:
 - Intan 41–86%
-- Ekin 20–70%
+- Ekin 20–76%
 - Jemima 19–66%
 
 Penentunya: apakah frekuensi post, mention, dan gift ikut dihitung, dan apakah gen 13 diasumsikan naik seperti pola gen-12. Karena itu, lebih jujur menyebut "sekitar 2–3 kursi untuk gen-13" daripada peluang per orang.
@@ -281,4 +283,5 @@ Seed 20261115 (keluarga gift: 20261116).
 - **Versi 5 (28 Nov 2026):** keluarga gift dilatih dengan gift Jan–Agu 2024 dan meramal dari gift 2026 penuh; keluarga X tidak berubah.
   - Data recap dicek terhadap data situs lama di periode yang sama (Jul–Nov 2026): total gift per member rasio median 1,00, korelasi peringkat median gift 0,95.
   - Uji gift 2024: AUC 0,95–0,96, 18 dari 21 benar; kalibrasi tidak lagi memerlukan pengali derau.
+- **Versi 5.1 (28 Nov 2026):** gift dari sedikit live ditarik ke rata-rata angkatan (faktor n ÷ (n + 10)). Uji 2024: AUC tetap 0,95–0,96 dan Brier membaik (0,099 dan 0,093). Varian dengan frekuensi live untuk generasi muda diuji: koefisiennya positif (arah benar), tapi AUC turun ke 0,93 dan butuh pengali derau, jadi tidak dipakai di hasil utama. Kalibrasi derau gift kembali 1,15.
   - Hasil utama bergeser rata-rata 0,8 poin; jumlah per zona dan ukuran kepastian zona sama dengan versi 4.1.
