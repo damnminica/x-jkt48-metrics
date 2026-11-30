@@ -81,7 +81,9 @@ SPECS = {"A": ["log_med_like"], "B": ["log_med_like", "log_post_per_bulan"],
          "AM": ["log_med_like", MEN], "BM": ["log_med_like", "log_post_per_bulan", MEN]}
 # versi 5.2: sebaran like = log10((p90 like + 1)/(median like + 1)). Pada median like yang sama, like yang ditopang
 # sesekali post viral (sebaran tinggi) = lebih banyak pengunjung, lebih sedikit fans inti → suara lebih kecil di 2024.
-X_SPREAD = True
+X_SPREAD = False  # versi 5.2 (True) memperbaiki uji 2024, tapi dipilih dari 12 variabel setelah melihat data, satu SSK,
+#                   dan menggeser hasil besar (gen 13 ekstrapolasi) → keputusan user 30 Nov 2026: hanya pembanding
+#                   (hasil True disimpan di hasil_v52/ dan dimuat make_report.py sebagai kolom kepekaan)
 SPREAD = "log_sebaran_like"
 if X_SPREAD:
     SPECS = {k: v + [SPREAD] for k, v in SPECS.items()}
@@ -805,7 +807,7 @@ def main():
     sc_tab.to_csv(OUT / "skenario.csv", index=False)
     g13 = (pool.generasi == 13).to_numpy()
     summary = {
-        "versi": "5.2 (+ sebaran like di keluarga X; gift 2024→2026, koreksi gift dari sedikit live; 28 Nov 2026)",
+        "versi": "5.1 (gift 2024→2026 + koreksi gift dari sedikit live; sebaran like hanya pembanding; 30 Nov 2026)",
         "backtest_2024": {s: f["summary"] for s, f in fits.items()},
         "catatan_backtest": "X diukur di siklus yang sama dengan suara 2024 → kemungkinan terlalu optimistis, bukan uji ramalan. Spesifikasi M: rata-rata 13 jendela mention 19 hari. Keluarga gift (GK/GR/GS): fitur diukur 2026, SESUDAH hasil 2024, di 37 kandidat yang masih aktif → batas atas.",
         "lambda_rentang_gift": [round(v, 2) for v in lam_gift],

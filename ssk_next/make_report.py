@@ -1,4 +1,4 @@
-"""Excel + grafik untuk model zona 24 besar SSK berikutnya (versi 5.2: + sebaran like di keluarga X; keluarga gift dilatih gift 2024, diramal dari gift 2026 penuh; Lily tidak dihitung).
+"""Excel + grafik untuk model zona 24 besar SSK berikutnya (versi 5.1: keluarga gift dilatih gift 2024, diramal dari gift 2026 penuh; Lily tidak dihitung; sebaran like hanya pembanding dari hasil_v52/).
 
 Pakai: uv run --python 3.12 --with numpy==2.1.3 --with pandas==2.2.3 --with openpyxl==3.1.5 --with matplotlib==3.9.2 \
        python ssk_next/make_report.py
@@ -134,6 +134,9 @@ def chart(pred):
 
 def main():
     pred = pd.read_csv(RES / "prediksi_zona24.csv")
+    _v52 = RES.parent / "hasil_v52" / "prediksi_zona24.csv"  # pembanding: model dengan sebaran like (X_SPREAD = True)
+    spread_alt = (pred.nama.map(pd.read_csv(_v52).set_index("nama").peluang_24_jika_ikut) if _v52.exists()
+                  else pd.Series(np.nan, index=pred.index))
     bt = pd.read_csv(RES / "backtest_2024.csv")
     hist = pd.read_csv(RES / "riwayat_persistensi.csv")
     cal = pd.read_csv(RES / "kalibrasi_lambda.csv")
@@ -161,9 +164,9 @@ def main():
     grad_names = ", ".join(_gn[:-1]) + " & " + _gn[-1] if len(_gn) > 1 else "".join(_gn)
     grad_when = "; ".join(f"{r.panggilan} ({r.catatan})" for r in grad.itertuples())
     info = [
-        ("Model zona 24 besar SSK JKT48 berikutnya (versi 5.2, 28 Nov 2026: + sebaran like di keluarga X; gift live 2024 + 2026; Lily umumkan lulus → tidak dihitung)", ""),
+        ("Model zona 24 besar SSK JKT48 berikutnya (versi 5.1, 30 Nov 2026: gift live 2024 + 2026; Lily umumkan lulus → tidak dihitung; sebaran like hanya pembanding)", ""),
         ("Untuk apa", "Perkiraan peluang tiap member aktif masuk 24 besar Senbatsu Sousenkyo berikutnya dari data yang kita "
-                      "punya: hasil SSK 2024, metrik X member (like, frekuensi post, sebaran like, mention fans), gift live IDN/Showroom "
+                      "punya: hasil SSK 2024, metrik X member (like, frekuensi post, mention fans), gift live IDN/Showroom "
                       "2026, dan riwayat SSK 2014–2019. Versi sementara: SSK berikut belum diumumkan."),
         ("Cara membaca", "Pakai kolom 'peluang_24_jika_ikut' dan zonanya = rata-rata berbobot TIGA keluarga: (1) X tanpa mention "
                          f"(8 skenario, bobot {pct_(bw['tanpa_mention'])}), (2) X dengan mention (8 skenario, {pct_(bw['dengan_mention'])}), "
@@ -193,18 +196,18 @@ def main():
                                 f"besar suara di dalam 24 besar (di antara {dg['n_muda_masuk24']} member muda yang masuk 2024, korelasi gift vs "
                                 f"suara {id_(dg['spearman_gift_vs_suara_muda_masuk24'])}) dan bukan ukuran 'uang yang bisa dihabiskan'."),
         ("Zona", "Sangat mungkin ≥90% · Cenderung masuk 70–90% · Persaingan ketat 30–70% · Perlu lonjakan 10–30% · "
-                 "Berat <10%. 'Perlu lonjakan' bukan mustahil: di uji 2024 (model like + post + mention), 2 dari 11 kandidat "
-                 "berpeluang 10–30% tetap masuk 24 besar (#20, #24)."),
+                 "Berat <10%. 'Perlu lonjakan' bukan mustahil: di uji 2024 (model like saja), 3 dari 13 kandidat "
+                 "berpeluang 10–30% tetap masuk 24 besar (#15, #20, #24)."),
         ("Kekuatan X", "Median like per post milik member (Original + Quote) dan jumlah post per bulan. 2024: masa "
                        "pra-voting 17 Des 2023 – 31 Agu 2024. Kini: 22 Okt 2025 – ±8 Okt 2026 (post <14 hari dibuang)."),
-        ("Sebaran like (versi 5.2)", "log10((p90 like + 1) ÷ (median like + 1)): seberapa jauh post terlaris di atas post biasa. "
-                                     "Masuk di keempat spesifikasi X. Pada median like yang sama, like yang naik-turun tajam "
-                                     "(sesekali viral, biasanya sepi) = lebih banyak pengunjung, lebih sedikit fans inti; di 2024 "
-                                     f"bobotnya negatif di semua spesifikasi (B: {id_(round(B['beta'][-1], 2))}). Bukan efek tren "
-                                     "pertumbuhan akun (versi terkoreksi tren berkorelasi 0,98) dan tetap ada di dalam generasi "
-                                     "(gen 12 −0,62; gen 11 −0,69; senior −0,28 terhadap sisa suara). Batasan: generasi muda "
-                                     "rata-rata lebih naik-turun, dan gen 13 belum punya data 2024 — kursi gen 13 turun ±0,9 "
-                                     "dibanding versi 5.1, angka ini ekstrapolasi."),
+        ("Sebaran like (pembanding, TIDAK di hasil utama)", "log10((p90 like + 1) ÷ (median like + 1)): seberapa jauh post terlaris di atas post "
+                                     "biasa. Pada median like yang sama, like yang naik-turun tajam (sesekali viral, biasanya sepi) = lebih "
+                                     "banyak pengunjung, lebih sedikit fans inti; di uji 2024 menambahkannya ke keempat spesifikasi X "
+                                     "memperbaiki Brier (BM 0,123 → 0,110), bukan efek tren pertumbuhan akun, dan tetap ada di dalam "
+                                     "generasi. TIDAK dipakai di hasil utama (keputusan 30 Nov 2026): dipilih dari 12 variabel X setelah "
+                                     "melihat data 2024 (uji jadi terlalu optimistis), dari satu SSK, kurang stabil 2024→kini (0,58), dan "
+                                     "menggeser hasil rata-rata 7,5 poin (gen 13 −0,9 kursi, ekstrapolasi). Kolom "
+                                     "'peluang_bila_sebaran_like_dihitung' = hasil dengan sebaran like (hasil_v52/), untuk melihat member yang peka."),
         ("Mention fans", "Akun unik yang menyebut @member per hari (tanpa reply/RT), dijumlah 19 hari, dikurangi hari puncak "
                          "(ulang tahun/event). Kini: 26 Okt – 13 Nov 2026 dari tab Sheets mentions_daily dashboard harian. "
                          "2024: 13 jendela 19 hari pra-voting (17 Des 2023 – 19 Agu 2024). Posisi mention member jauh kurang "
@@ -241,7 +244,7 @@ def main():
                           f"depan. Tidak dihitung karena sudah mengumumkan lulus: {grad_when}. Sheet 'Umumkan Lulus' memuat "
                           "peluang hipotetis seandainya HANYA member itu tetap ikut (metode sama dengan tabel utama, jadi "
                           "sebanding dengan 'peluang_24_jika_ikut')."),
-        ("18 skenario", "Keluarga X (16): tanpa/dengan mention × spesifikasi (like saja / like + frekuensi post; keduanya + sebaran like) × penyetaraan "
+        ("18 skenario", "Keluarga X (16): tanpa/dengan mention × spesifikasi (like saja / like + frekuensi post) × penyetaraan "
                         "skala (dengan / tanpa peregangan sebaran) × stabilitas X (satu angka / per generasi; generasi 13–14 "
                         "diberi ruang naik seperti pola gen-12 2024→kini). Keluarga gift (2): gift dalam generasi / gift mentah. "
                         f"Bobot: tanpa mention {pct_(bw['tanpa_mention'])}, dengan mention {pct_(bw['dengan_mention'])}, gift {pct_(bw['gift'])}."),
@@ -302,6 +305,7 @@ def main():
         "peluang_ikut": pred.peluang_ikut, "bergantung_asumsi_lambda": pred.bergantung_dompet_2024,
         "peluang_bila_lambda_0": pred.peluang_bila_lambda_0, "peluang_bila_lambda_0.8": pred["peluang_bila_lambda_0.8"],
         "peluang_bila_lambda_0.1-0.3": pred["peluang_bila_lambda_0.1-0.3"],
+        "peluang_bila_sebaran_like_dihitung": spread_alt,
         "peringkat_2024": pred.rank_2024, "suara_2024": pred.suara_2024,
         "median_like_2024_pra_voting": pred.x24_med_like, "median_like_kini": pred.xnow_med_like,
         "post_per_bulan_kini": pred.xnow_post_per_bulan, "z_like_2024": pred.z_like_2024, "z_like_kini": pred.z_like_kini,
@@ -326,7 +330,7 @@ def main():
         "catatan": pred.catatan})
     pct = ["peluang_24_jika_ikut", "peluang_terendah_antar_skenario", "peluang_tertinggi_antar_skenario",
            "peluang_24_tanpa_syarat", "peluang_ikut", "peluang_bila_lambda_0", "peluang_bila_lambda_0.8",
-           "peluang_bila_lambda_0.1-0.3", "peluang_24_tanpa_mention", "peluang_24_dengan_mention", "porsi_hari_puncak_mention",
+           "peluang_bila_lambda_0.1-0.3", "peluang_bila_sebaran_like_dihitung", "peluang_24_tanpa_mention", "peluang_24_dengan_mention", "porsi_hari_puncak_mention",
            "peluang_24_tanpa_gift", "peluang_24_keluarga_gift", "peluang_24_senior_saja", "pergeseran_karena_gift",
            "peluang_24_bobot_gift_1per3", "porsi_live_showroom_jendela_gift"] + \
         [c.replace("skenario_", "skn: ") for c in scen_cols]
