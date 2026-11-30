@@ -22,6 +22,8 @@ Jendela:
   Wnow = 22 Okt 2025 – (waktu tarik − 14 hari) — like baru dianggap matang setelah 14 hari
 Metrik utama (ditetapkan sebelum melihat hasil, sesuai rencana conversion 2026-10-23):
   basis fans inti = median like per post milik sendiri (Original + Quote), skala log10.
+Sebaran like (versi 5.2) = log10((p90 like + 1) / (median like + 1)): seberapa jauh post terlaris di atas post biasa.
+  Tinggi = like ditopang sesekali post viral (pengunjung), rendah = like stabil dari fans inti.
 Hiatus: hanya ditandai (Feni: Agu 2025 – Sep 2026, info user). Post selama hiatus TETAP dipakai, karena data X
   menunjukkan Feni tetap posting selama periode itu (verifikasi independen 2026-11-15). < 10 post → metrik kosong.
 """
@@ -85,6 +87,7 @@ def post_stats(path, start, end, hiatus=None, prefix=""):
             f"{prefix}log_post_per_bulan": round(math.log10(len(rows) / max(months, 1 / 30.44) + 1), 4) if ok else None,
             f"{prefix}log_med_like": f(q(likes, 0.5)), f"{prefix}log_p10_like": f(q(likes, 0.1)),
             f"{prefix}log_med_view": f(q(views, 0.5)), f"{prefix}log_med_rt": f(q(rts, 0.5)),
+            f"{prefix}log_sebaran_like": (round(math.log10((q(likes, 0.9) + 1) / (q(likes, 0.5) + 1)), 4) if ok else None),
             f"{prefix}med_like": q(likes, 0.5) if ok else None,
             f"{prefix}profil_follower": d.get("profile", {}).get("followers_count"),
             f"{prefix}waktu_tarik": d.get("fetched_at")}

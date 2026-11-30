@@ -79,6 +79,13 @@ ANNOUNCED_GRAD = {"Indah Cahya": "umumkan lulus 9 Okt 2026 (Wikipedia; dikonfirm
 MEN = "mention"  # akun-hari mention 19 hari dipangkas hari puncak, log10 (lihat build_features.py)
 SPECS = {"A": ["log_med_like"], "B": ["log_med_like", "log_post_per_bulan"],
          "AM": ["log_med_like", MEN], "BM": ["log_med_like", "log_post_per_bulan", MEN]}
+# versi 5.2: sebaran like = log10((p90 like + 1)/(median like + 1)). Pada median like yang sama, like yang ditopang
+# sesekali post viral (sebaran tinggi) = lebih banyak pengunjung, lebih sedikit fans inti → suara lebih kecil di 2024.
+X_SPREAD = True
+SPREAD = "log_sebaran_like"
+if X_SPREAD:
+    SPECS = {k: v + [SPREAD] for k, v in SPECS.items()}
+X_FEATS = list(dict.fromkeys(f for v in SPECS.values() for f in v if f != MEN))  # fitur X non-mention
 MAIN, OLD = ("AM", "BM"), ("A", "B")  # keluarga dengan / tanpa mention; hasil utama = rata-rata keduanya
 NSIM_OLD = 4_000
 # keluarga ketiga (versi 4): senior + gift live, dilatih dengan fitur kini. GS = senior saja (hanya untuk dekomposisi)
@@ -172,7 +179,7 @@ class Data:
         self.W = sorted(mw.jendela.unique())
         self.m24 = {w: g.set_index("nama").log_akun_hari_pangkas for w, g in mw.groupby("jendela")}
         self.mx, self.sx, self.ztr = {}, {}, {}
-        for f in SPECS["B"]:
+        for f in X_FEATS:
             v = tr[f"x24_{f}"]
             self.mx[(f, None)], self.sx[(f, None)] = v.mean(), v.std(ddof=1)
             self.ztr[(f, None)] = ((v - v.mean()) / v.std(ddof=1)).to_numpy()
@@ -697,6 +704,10 @@ def main():
     res["z_like_kini"] = np.round(base.zn_mean[:, 0], 3)
     res["z_mention_2024"] = np.round(base.zc_raw_mean[:, 1], 3)
     res["z_mention_kini"] = np.round(base.zn_mean[:, 1], 3)
+    if X_SPREAD:
+        js = base.feats.index(SPREAD)
+        res["z_sebaran_like_2024"] = np.round(base.zc_raw_mean[:, js], 3)
+        res["z_sebaran_like_kini"] = np.round(base.zn_mean[:, js], 3)
     res["n_live_jendela_gift"] = pool.n_live_gift.to_numpy()
     res["gift_median_per_live"] = pool.gift_median_per_live.to_numpy()
     res["z_gift_dalam_kohort"] = np.round(pool.z_gift_kohort.to_numpy(float), 3)
@@ -794,7 +805,7 @@ def main():
     sc_tab.to_csv(OUT / "skenario.csv", index=False)
     g13 = (pool.generasi == 13).to_numpy()
     summary = {
-        "versi": "5.1 (gift 2024→2026 + koreksi gift dari sedikit live; 28 Nov 2026)",
+        "versi": "5.2 (+ sebaran like di keluarga X; gift 2024→2026, koreksi gift dari sedikit live; 28 Nov 2026)",
         "backtest_2024": {s: f["summary"] for s, f in fits.items()},
         "catatan_backtest": "X diukur di siklus yang sama dengan suara 2024 → kemungkinan terlalu optimistis, bukan uji ramalan. Spesifikasi M: rata-rata 13 jendela mention 19 hari. Keluarga gift (GK/GR/GS): fitur diukur 2026, SESUDAH hasil 2024, di 37 kandidat yang masih aktif → batas atas.",
         "lambda_rentang_gift": [round(v, 2) for v in lam_gift],

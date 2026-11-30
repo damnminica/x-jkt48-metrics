@@ -15,7 +15,7 @@ CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 CSS = """
 @page { size: A4; margin: 16mm 15mm 18mm 15mm;
   @bottom-right { content: "Halaman " counter(page) " / " counter(pages); font: 8pt 'Helvetica Neue', Arial, sans-serif; color: #8a8985; }
-  @bottom-left { content: "Model Zona 24 Besar SSK Berikutnya · versi 5.1 (gift 2024–2026, Lily tidak dihitung) · 28 Nov 2026"; font: 8pt 'Helvetica Neue', Arial, sans-serif; color: #8a8985; } }
+  @bottom-left { content: "Model Zona 24 Besar SSK Berikutnya · versi 5.2 (+ sebaran like; gift 2024–2026; Lily tidak dihitung) · 28 Nov 2026"; font: 8pt 'Helvetica Neue', Arial, sans-serif; color: #8a8985; } }
 :root { --ink: #0b0b0b; --ink2: #52514e; --rule: #e4e3df; --accent: #1f3864; --soft: #f4f3ef; }
 html { background: #ffffff; }
 body { font: 10pt/1.5 'Helvetica Neue', Arial, sans-serif; color: var(--ink); margin: 0; }
