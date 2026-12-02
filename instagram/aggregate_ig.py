@@ -99,7 +99,7 @@ def maturity_curve(posts, folmap):
             if p["is_reel"] and isinstance(p["views"], int) and fol:
                 vr.append(p["views"] / fol * 1000)
         out.append({
-            "lo": lo, "hi": hi, "label": f"{lo}-{hi}hr",
+            "lo": lo, "hi": hi, "label": f"{lo}-{hi} hari",
             "n": len(lr),
             "med_like_per1k": round(statistics.median(lr), 1) if lr else None,
             "med_view_per1k": round(statistics.median(vr)) if vr else None,

@@ -174,7 +174,9 @@ def run(mode="rolling", only=None, out_dir=None, backfill_max=0, refetch_days=No
             pk = (ig_fetch.fetch_one(t["ig_username"], pub, pause=0.4) or {}).get("pk")
             if not pk:
                 pk = cl.user_id_from_username(t["ig_username"])
-            amount = (backfill_max if backfill_max and backfill_max > 0 else 0) if mode == "backfill" else ROLLING_SCAN
+            # amount=0 (unlimited instagrapi) DITOLAK IG ("something went wrong"); 0 → bound aman 200
+            # (praktis "semua post": riwayat penuh utk hampir semua member, <5 yg >200 dapat 200 terbaru).
+            amount = (backfill_max if backfill_max and backfill_max > 0 else 200) if mode == "backfill" else ROLLING_SCAN
             medias = cl.user_medias_v1(int(pk), amount=amount)
             cnt = 0
             for m in medias:
