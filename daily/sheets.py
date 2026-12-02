@@ -82,6 +82,44 @@ class Sheets:
             log.warning("append_rows %s gagal: %s", name, e)
             return 0
 
+    def upsert_rows(self, name, rows, key_len=2):
+        """Ganti baris yang `key_len` kolom pertamanya sama (mis. date+handle), sisanya di-append.
+
+        Dipakai isi ulang (backfill) supaya tidak menambah baris dobel. Kalau kunci ternyata sudah dobel
+        di sheet, baris pertama diganti dan duplikatnya dihapus. Aman kalau nonaktif.
+        """
+        if not self.enabled or not rows:
+            return 0
+        try:
+            ws = self._ws(name)
+            cache = getattr(self, "_keys", {})
+            self._keys = cache
+            if name not in cache:
+                idx = {}
+                for n, r in enumerate(ws.get_values(f"A:{chr(64 + key_len)}"), 1):
+                    idx.setdefault(tuple(str(x) for x in r[:key_len]), []).append(n)
+                cache[name] = idx
+            idx, appended, dups = cache[name], [], []
+            for row in rows:
+                k = tuple(str(x) for x in row[:key_len])
+                hit = idx.get(k)
+                if hit:
+                    ws.update(f"A{hit[0]}", [row], value_input_option="RAW")
+                    dups.extend(hit[1:])
+                    idx[k] = hit[:1]
+                else:
+                    appended.append(row)
+            for n in sorted(set(dups), reverse=True):  # hapus dari bawah supaya nomor baris tak bergeser
+                ws.delete_rows(n)
+            if appended:
+                ws.append_rows(appended, value_input_option="RAW")
+            if dups or appended:
+                cache.pop(name, None)  # nomor baris berubah -> baca ulang saat berikutnya
+            return len(rows)
+        except Exception as e:
+            log.warning("upsert_rows %s gagal: %s", name, e)
+            return 0
+
     def replace(self, name, header, rows):
         """Ganti seluruh isi worksheet (untuk snapshot yang ditimpa tiap hari)."""
         if not self.enabled:

@@ -75,8 +75,13 @@ def rebuild():
     log.info("daily_data.json diperbarui")
 
 
-def run_fetch():
-    """Penarikan harian untuk tanggal kemarin (WIB). Dipanggil scheduler / /refresh."""
+def run_fetch(days=None, redo=False, wait_lock=0, mature_days=None, refetch=True):
+    """Penarikan harian untuk tanggal kemarin (WIB). Dipanggil scheduler / /refresh.
+
+    days (list date) + redo=True: isi ulang hari lampau (/backfill) — mention ditarik ulang & baris diganti,
+    follower dilewati; tweet di-refetch sekali di hari terakhir dgn jendela lebar (matangkan tweet yg terlewat).
+    wait_lock: detik menunggu run lain selesai (cron menunggu backfill, supaya snapshot follower tak hilang).
+    """
     if os.environ.get("FETCH_ENABLED", "1") != "1":
         log.info("FETCH_ENABLED=0, lewati penarikan.")
         return
@@ -86,14 +91,18 @@ def run_fetch():
     if missing:
         log.warning("Env belum lengkap: %s; lewati penarikan.", ", ".join(missing))
         return
-    if not _lock.acquire(blocking=False):
+    if not _lock.acquire(blocking=wait_lock > 0, timeout=wait_lock if wait_lock > 0 else -1):
         log.warning("Penarikan lain masih jalan; lewati.")
+        if wait_lock:
+            w.notify(f"🛑 Update harian DILEWATI: run lain masih jalan > {wait_lock // 60} menit. {w.now_wib()} WIB")
         return
     try:
         from twitter_cli.client import TwitterClient
         roster = fd.load_roster()
-        day = (datetime.now(WIB) - timedelta(days=1)).date()
-        day_wib = datetime(day.year, day.month, day.day, tzinfo=WIB)
+        if not days:
+            day = (datetime.now(WIB) - timedelta(days=1)).date()
+            days = [day]
+        days = sorted(days)
         proxy, ip = w.choose_proxy()
         if proxy:
             os.environ["TWITTER_PROXY"] = proxy
@@ -110,7 +119,9 @@ def run_fetch():
             import time
             time.sleep(wait)
 
-        w.notify(f"🌙 Mulai update harian {day_wib:%d %b %Y} WIB. Exit IP: {ip}. {w.now_wib()} WIB")
+        what = "Isi ulang" if redo else "Update harian"
+        span = f"{days[0]:%d %b}–{days[-1]:%d %b %Y}" if len(days) > 1 else f"{days[0]:%d %b %Y}"
+        w.notify(f"🌙 {"Mulai isi ulang" if redo else "Mulai update harian"} {span} WIB. Exit IP: {ip}. {w.now_wib()} WIB")
         sheets = Sheets()
 
         import time as _t
@@ -126,14 +137,34 @@ def run_fetch():
             except Exception as e:
                 log.warning("rebuild dashboard per-member gagal: %s", e)
 
-        summ = fd.run_day(client, roster, day_wib, pace, guard, on_transient, sheets,
-                          log=lambda s: log.info(s), on_member=on_member)
+        results = []
+        for n, day in enumerate(days):
+            day_wib = datetime(day.year, day.month, day.day, tzinfo=WIB)
+            last = n == len(days) - 1
+            # backfill: tweet cukup di-refetch sekali (hari terakhir) dgn jendela lebar s.d. hari pertama - umur matang
+            mdays = (days[-1] - days[0]).days + fd.MATURE_DAYS if (redo and last) else mature_days
+            summ = fd.run_day(client, roster, day_wib, pace, guard, on_transient, sheets,
+                              log=lambda s: log.info(s), on_member=on_member,
+                              redo=redo, refetch_tweets=refetch and (last or not redo), mature_days=mdays)
+            summ["problems"] = fd.health_problems(summ, refetch_tweets=refetch and (last or not redo))
+            results.append(summ)
+            log.info("ringkasan %s: %s", summ["date"], {k: v for k, v in summ.items() if k != "search_error"})
+            if summ.get("search_error"):
+                break  # akun ditolak: hari berikutnya pasti sama
         _lock.release()
         rebuild()
-        _snapshot_to_sheets(sheets)
-        w.notify(f"✅ Update harian {summ['date']}: {summ['followers']} follower, {summ['mentions']} mention. "
-                 f"{pacer.count} request. {w.now_wib()} WIB")
-        return
+        if not redo:
+            _snapshot_to_sheets(sheets)
+        for summ in results:
+            base = (f"{summ['date']}: {summ['followers']} follower, {summ['mentions']} member mention "
+                    f"(total {summ.get('mention_total', 0)} mention, {summ.get('mention_members', 0)} member > 0), "
+                    f"{summ.get('tweets_refreshed', 0)} tweet ter-refresh, {summ.get('tweets_on_day', 0)} tweet hari itu.")
+            if summ["problems"]:
+                log.error("PERINGATAN %s: %s", summ["date"], "; ".join(summ["problems"]))
+                w.notify(f"⚠️ {what} {base} MASALAH: " + "; ".join(summ["problems"]) + f" {w.now_wib()} WIB")
+            else:
+                w.notify(f"✅ {what} {base} {pacer.count} request. {w.now_wib()} WIB")
+        return results
     except Exception as e:
         traceback.print_exc()
         try:
@@ -295,20 +326,116 @@ def refresh():
     key = os.environ.get("REFRESH_KEY", "")
     if not key or request.args.get("key") != key:
         return jsonify({"error": "key salah"}), 403
-    threading.Thread(target=run_fetch, daemon=True).start()
-    return jsonify({"ok": True, "msg": "penarikan harian dimulai di latar belakang"})
+    if _lock.locked():
+        return jsonify({"error": "penarikan lain masih jalan"}), 409
+    # mature_days (opsional, 1..31): lebarkan jendela re-fetch tweet sekali jalan (mis. setelah akun diblokir)
+    md = request.args.get("mature_days", type=int)
+    if md is not None and not 1 <= md <= 31:
+        return jsonify({"error": "mature_days harus 1..31"}), 400
+    threading.Thread(target=run_fetch, kwargs={"mature_days": md}, daemon=True).start()
+    return jsonify({"ok": True, "msg": "penarikan harian dimulai di latar belakang",
+                    "mature_days": md or fd.MATURE_DAYS})
+
+
+BACKFILL_QUEUE = DAILY / "backfill_queue.json"
+BACKFILL_HOUR = int(os.environ.get("BACKFILL_HOUR", "12"))  # jam WIB batch antrean (jauh dari cron 00:00)
+
+
+def _read_queue():
+    import json
+    try:
+        return json.loads(BACKFILL_QUEUE.read_text())
+    except (OSError, ValueError):
+        return {"days": []}
+
+
+def _write_queue(q):
+    import json
+    BACKFILL_QUEUE.parent.mkdir(parents=True, exist_ok=True)
+    tmp = BACKFILL_QUEUE.with_suffix(".tmp")
+    tmp.write_text(json.dumps(q))
+    os.replace(tmp, BACKFILL_QUEUE)
+
+
+def run_backfill_batch():
+    """Ambil <= batch hari pertama dari antrean isi ulang & jalankan (redo). Hari dibuang dari antrean
+    HANYA bila sukses tanpa masalah; gagal/akun ditolak -> tetap di antrean untuk dicoba lagi besok."""
+    q = _read_queue()
+    if not q.get("days"):
+        return
+    batch = q["days"][:max(1, int(q.get("batch", 3)))]
+    days = [datetime.strptime(d, "%Y-%m-%d").date() for d in batch]
+    log.info("Antrean isi ulang: batch %s (sisa sesudahnya %d hari)", batch, len(q["days"]) - len(batch))
+    results = run_fetch(days=days, redo=True, refetch=bool(q.get("tweets")), wait_lock=1800) or []
+    ok = {r["date"] for r in results if not r.get("problems")}
+    q = _read_queue()  # baca ulang (bisa diubah /backfill selama run)
+    q["days"] = [d for d in q.get("days", []) if d not in ok]
+    _write_queue(q)
+    if not q["days"]:
+        w.notify(f"🏁 Antrean isi ulang mention selesai. {w.now_wib()} WIB")
+    else:
+        w.notify(f"⏭ Sisa antrean isi ulang: {', '.join(q['days'])} — batch berikutnya {BACKFILL_HOUR:02d}:00 WIB.")
+
+
+@app.route("/backfill")
+def backfill():
+    """Isi ulang mention hari lampau. Baris (date, handle) di mentions_daily DIGANTI (jsonl + Sheets), bukan
+    ditambah. Follower tak disentuh.
+      /backfill?key=..&from=YYYY-MM-DD[&to=YYYY-MM-DD]   atau   &dates=YYYY-MM-DD,YYYY-MM-DD,...
+      &tweets=0   : jangan refetch tweet (hanya mention)
+      &batch=N    : cicil — antrekan semua hari, jalankan N hari sekarang, sisanya N hari/hari jam BACKFILL_HOUR WIB
+      &now=0      : (dgn batch) hanya antrekan; batch pertama menunggu jadwal BACKFILL_HOUR
+      &cancel=1   : kosongkan antrean
+    """
+    key = os.environ.get("REFRESH_KEY", "")
+    if not key or request.args.get("key") != key:
+        return jsonify({"error": "key salah"}), 403
+    if request.args.get("cancel") == "1":
+        _write_queue({"days": []})
+        return jsonify({"ok": True, "msg": "antrean dikosongkan"})
+    try:
+        if request.args.get("dates"):
+            days = sorted({datetime.strptime(x.strip(), "%Y-%m-%d").date()
+                           for x in request.args["dates"].split(",") if x.strip()})
+        else:
+            d0 = datetime.strptime(request.args["from"], "%Y-%m-%d").date()
+            d1 = datetime.strptime(request.args.get("to", request.args["from"]), "%Y-%m-%d").date()
+            days = [d0 + timedelta(days=i) for i in range((d1 - d0).days + 1)] if d1 >= d0 else []
+    except (KeyError, ValueError):
+        return jsonify({"error": "pakai from=YYYY-MM-DD[&to=YYYY-MM-DD] atau dates=YYYY-MM-DD,..."}), 400
+    today = datetime.now(WIB).date()
+    if not days or days[-1] >= today or (days[-1] - days[0]).days > 31:
+        return jsonify({"error": "tanggal harus sebelum hari ini, rentang <= 31 hari"}), 400
+    if _lock.locked():
+        return jsonify({"error": "penarikan lain masih jalan"}), 409
+    tweets = request.args.get("tweets", "1") != "0"
+    batch = request.args.get("batch", type=int)
+    if batch:
+        _write_queue({"days": [d.isoformat() for d in days], "batch": max(1, batch), "tweets": tweets})
+        now = request.args.get("now", "1") != "0"  # now=0: hanya antrekan, batch pertama di jadwal berikutnya
+        if now:
+            threading.Thread(target=run_backfill_batch, daemon=True).start()
+        return jsonify({"ok": True, "msg": f"{len(days)} hari diantrekan, {batch} hari/batch; batch pertama "
+                        + ("dimulai sekarang, berikutnya" if now else "dan berikutnya") + f" tiap {BACKFILL_HOUR:02d}:00 WIB",
+                        "tweets": tweets, "queue": [d.isoformat() for d in days]})
+    threading.Thread(target=run_fetch, kwargs={"days": days, "redo": True, "refetch": tweets}, daemon=True).start()
+    return jsonify({"ok": True, "msg": f"isi ulang {len(days)} hari dimulai di latar belakang", "tweets": tweets})
 
 
 @app.route("/health")
 def health():
-    return jsonify({"ok": True, "data_exists": DATA_JSON.exists(), "at": w.now_wib()})
+    return jsonify({"ok": True, "data_exists": DATA_JSON.exists(), "at": w.now_wib(),
+                    "fetch_running": _lock.locked(), "backfill_queue": _read_queue().get("days", [])})
 
 
 def start_scheduler():
     try:
         from apscheduler.schedulers.background import BackgroundScheduler
         sched = BackgroundScheduler(timezone="Asia/Jakarta")
-        sched.add_job(run_fetch, "cron", hour=0, minute=0, id="daily", misfire_grace_time=3600)
+        sched.add_job(run_fetch, "cron", hour=0, minute=0, id="daily", misfire_grace_time=3600,
+                      kwargs={"wait_lock": 6 * 3600})
+        sched.add_job(run_backfill_batch, "cron", hour=BACKFILL_HOUR, minute=0, id="backfill_queue",
+                      misfire_grace_time=3600, coalesce=True)
         sched.add_job(run_ig_fetch, "cron", hour=0, minute=0, id="ig_daily", misfire_grace_time=3600, coalesce=True)
         sched.add_job(run_ig_posts, "cron", hour=0, minute=10, id="ig_posts_daily", misfire_grace_time=3600, coalesce=True)
         sched.start()

@@ -15,8 +15,9 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import worker as w  # noqa: E402
-from fetch_v2 import (TRANSIENT_WAITS, _call, fetch_member, fetch_query, count_unique,  # noqa: E402
+from fetch_v2 import (TRANSIENT_WAITS, _call, classify, fetch_member, fetch_query, count_unique,  # noqa: E402
                       read_jsonl, save_store)
+from twitter_cli.exceptions import TwitterAPIError  # noqa: E402
 from xraw import parse_raw_any  # noqa: E402
 from data_rows import tweet_row  # noqa: E402
 
@@ -69,36 +70,76 @@ def _last_follower_map():
     return out
 
 
-def run_day(client, roster, day_wib, pace, guard, on_transient, sheets, log=print, on_member=None):
+class SearchBlocked(Exception):
+    """Search X ditolak untuk akun pembaca (suspend/gate). Follower tetap tercatat; mention/tweet dilewati."""
+
+
+def _is_account_err(e):
+    return isinstance(e, TwitterAPIError) and classify(e) == "account"
+
+
+def _replace_jsonl(path, rec, keys=("date", "handle")):
+    """Ganti baris jsonl yang kuncinya sama dengan `rec` (atau tambah) — dipakai mode redo/backfill."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    k = tuple(rec[x] for x in keys)
+    kept = []
+    if path.exists():
+        for line in open(path, encoding="utf-8"):
+            try:
+                r = json.loads(line)
+            except json.JSONDecodeError:
+                kept.append(line.rstrip("\n"))
+                continue
+            if tuple(r.get(x) for x in keys) != k:
+                kept.append(line.rstrip("\n"))
+    kept.append(json.dumps(rec, ensure_ascii=False))
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text("\n".join(kept) + "\n", encoding="utf-8")
+    os.replace(tmp, path)
+
+
+def run_day(client, roster, day_wib, pace, guard, on_transient, sheets, log=print, on_member=None,
+            redo=False, refetch_tweets=True, mature_days=None):
     """Tarik follower + tweet + mention untuk tanggal `day_wib` (date WIB). Return ringkasan.
 
     Tulis ke Sheets PER-MEMBER (bukan batch di akhir) supaya dataset keisi live.
     on_member(i, handle) dipanggil tiap member kelar → dipakai app.py utk rebuild dashboard live.
+
+    redo=True (isi ulang hari lampau): follower DILEWATI (snapshot hari lampau tak bisa ditarik mundur),
+    mention ditarik ulang & baris (date, handle) DIGANTI di jsonl + Sheets (tanpa duplikat).
+    refetch_tweets=False: lewati re-fetch tweet + append Data (dipakai backfill per-hari).
+    mature_days: override jendela re-fetch tweet (default MATURE_DAYS).
+
+    Pengaman: kalau search X ditolak untuk akun (gate suspend), TIDAK menulis 0 palsu — mention/tweet
+    dilewati untuk sisa run (follower tetap dicatat) dan ringkasan membawa `search_error`.
     """
     DAILY.mkdir(parents=True, exist_ok=True)
     MEMBERS.mkdir(parents=True, exist_ok=True)
+    run_started = datetime.now(timezone.utc)
     date_s = day_wib.strftime("%Y-%m-%d")
     start = datetime(day_wib.year, day_wib.month, day_wib.day, tzinfo=WIB)
     end = start + timedelta(days=1)
-    tw_cutoff = end - timedelta(days=MATURE_DAYS)  # window rolling: re-fetch N hari terakhir utk pematangan metrik
+    tw_cutoff = end - timedelta(days=mature_days or MATURE_DAYS)  # rolling: re-fetch N hari terakhir
     mature_start = start - timedelta(days=MIN_AGE_APPEND)  # hari yg tweet-nya BARU mencapai umur matang
     mature_end = mature_start + timedelta(days=1)
     mday_s = mature_start.strftime("%Y-%m-%d")
     prev_fol = _last_follower_map()
-    classify = classifier(roster)
+    classify_acc = classifier(roster)
     salt = os.environ.get("HASH_SALT", "harian")
     hasher = lambda uid: "u_" + hashlib.sha256(f"{salt}:{uid}".encode()).hexdigest()[:16]
     handle_case = {r["handle_x"].lower(): r["handle_x"] for r in roster}
 
     fol_rows, men_rows, data_rows = [], [], []
     done_fol = {r["handle"] for r in _read_today("follower_history.jsonl", date_s)}
-    done_men = {r["handle"] for r in _read_today("mentions_daily.jsonl", date_s)}
+    done_men = set() if redo else {r["handle"] for r in _read_today("mentions_daily.jsonl", date_s)}
     done_data = {r["handle"] for r in _read_today("data_appended.jsonl", mday_s)}
+    st = {"search_error": None, "mention_total": 0, "mention_members": 0, "tweets_refreshed": 0,
+          "tweets_on_day": 0, "active_members": 0}
 
     for i, m in enumerate(roster, 1):
         h = m["handle_x"]
-        # 1) follower snapshot (1 request) — lewati kalau sudah tercatat hari ini (aman restart)
-        if h not in done_fol:
+        # 1) follower snapshot (1 request) — lewati kalau sudah tercatat hari ini (aman restart) / mode redo
+        if h not in done_fol and not redo:
             pace()
             prof = vars(_call(lambda: client.fetch_user(h), guard, on_transient))
             fol = prof.get("followers_count", 0)
@@ -110,12 +151,32 @@ def run_day(client, roster, day_wib, pace, guard, on_transient, sheets, log=prin
             # simpan profil terbaru utk dashboard
             append_jsonl(DAILY / "profiles.jsonl", {"date": date_s, **prof})
         # 2) re-fetch N hari terakhir (pematangan metrik) -> merge/overwrite ke store _v2
-        fetch_member(client, h, tw_cutoff.astimezone(timezone.utc), end.astimezone(timezone.utc),
-                     MEMBERS / f"{h}_v2.json", pace=pace, on_rate_limit=guard, on_transient=on_transient,
-                     log=lambda s: None, keep_prev=True)
+        if refetch_tweets and not st["search_error"]:
+            try:
+                store = fetch_member(client, h, tw_cutoff.astimezone(timezone.utc), end.astimezone(timezone.utc),
+                                     MEMBERS / f"{h}_v2.json", pace=pace, on_rate_limit=guard,
+                                     on_transient=on_transient, log=lambda s: None, keep_prev=True,
+                                     unit="time", force=True)
+                n_ref = n_day = 0
+                for t in store.get("tweets", {}).values():
+                    try:
+                        if t.get("fetched_at") and datetime.fromisoformat(t["fetched_at"]) >= run_started:
+                            n_ref += 1
+                        if start <= datetime.fromisoformat(t["created_at"]).astimezone(WIB) < end:
+                            n_day += 1
+                    except (ValueError, KeyError, TypeError):
+                        continue
+                st["tweets_refreshed"] += n_ref
+                st["tweets_on_day"] += n_day
+                st["active_members"] += n_ref > 0
+            except TwitterAPIError as e:
+                if not _is_account_err(e):
+                    raise
+                st["search_error"] = str(e)[:300]
+                log(f"  !! search X ditolak untuk akun pembaca: {st['search_error']} — mention/tweet dilewati")
         # 2b) append tweet yang BARU MATANG (umur ~7 hari) ke tab Data dgn metrik matang — bukan saat baru diposting.
         #     Tweet hari-matang baru saja di-refetch di langkah 2, jadi metriknya sudah final.
-        if h not in done_data and mday_s > BACKFILL_UNTIL:
+        if refetch_tweets and not st["search_error"] and h not in done_data and mday_s > BACKFILL_UNTIL:
             drows, store_path = [], MEMBERS / f"{h}_v2.json"
             if store_path.exists():
                 try:
@@ -131,25 +192,42 @@ def run_day(client, roster, day_wib, pace, guard, on_transient, sheets, log=prin
             data_rows.extend(drows)
             append_jsonl(DAILY / "data_appended.jsonl", {"date": mday_s, "handle": h, "n": len(drows)})
         # 3) mention ke member hari itu (tanpa reply/retweet)
-        if h not in done_men:
+        if h not in done_men and not st["search_error"]:
             handles = [x for x in (h, (m.get("former_handle") or "").strip()) if x]
             q = f"({' OR '.join('@' + x for x in handles)}) {' '.join('-from:' + x for x in handles)} " \
                 "-filter:replies -filter:nativeretweets"
             label = f"mention_{h}_{date_s}"
-            fetch_query(client, label, q, lambda x: parse_raw_any(x, classify, hasher),
-                        start.astimezone(timezone.utc), end.astimezone(timezone.utc), DAILY / "mentions",
-                        timedelta(days=1), unit="time", pace=pace, on_rate_limit=guard,
-                        on_transient=on_transient, log=lambda s: None)
-            rows = read_jsonl(DAILY / "mentions" / f"{label}.jsonl")
-            vals = [r for r in rows.values() if r.get("kind") != "Repost"]
-            men = len(vals)
-            uniq = len({r["author_key"] for r in vals})
-            mv = sum(r["metrics"]["views"] for r in vals)
-            rec = {"date": date_s, "handle": h, "nama": m["panggilan"], "mentions": men,
-                   "unique_authors": uniq, "mention_views": mv}
-            append_jsonl(DAILY / "mentions_daily.jsonl", rec)
-            men_rows.append([date_s, h, m["panggilan"], men, uniq, mv])
-            sheets.append_rows("mentions_daily", [[date_s, h, m["panggilan"], men, uniq, mv]])  # live
+            if redo:  # buang state/hasil run gagal (jendela 0 tweet sudah ditandai "done")
+                for suf in (".state.json", ".jsonl"):
+                    (DAILY / "mentions" / f"{label}{suf}").unlink(missing_ok=True)
+            try:
+                fetch_query(client, label, q, lambda x: parse_raw_any(x, classify_acc, hasher),
+                            start.astimezone(timezone.utc), end.astimezone(timezone.utc), DAILY / "mentions",
+                            timedelta(days=1), unit="time", pace=pace, on_rate_limit=guard,
+                            on_transient=on_transient, log=lambda s: None)
+            except TwitterAPIError as e:
+                if not _is_account_err(e):
+                    raise
+                st["search_error"] = str(e)[:300]
+                log(f"  !! search X ditolak untuk akun pembaca: {st['search_error']} — mention dilewati")
+            if not st["search_error"]:
+                rows = read_jsonl(DAILY / "mentions" / f"{label}.jsonl")
+                vals = [r for r in rows.values() if r.get("kind") != "Repost"]
+                men = len(vals)
+                uniq = len({r["author_key"] for r in vals})
+                mv = sum(r["metrics"]["views"] for r in vals)
+                rec = {"date": date_s, "handle": h, "nama": m["panggilan"], "mentions": men,
+                       "unique_authors": uniq, "mention_views": mv}
+                row = [date_s, h, m["panggilan"], men, uniq, mv]
+                if redo:
+                    _replace_jsonl(DAILY / "mentions_daily.jsonl", rec)
+                    sheets.upsert_rows("mentions_daily", [row])  # ganti baris 0 lama, bukan menambah
+                else:
+                    append_jsonl(DAILY / "mentions_daily.jsonl", rec)
+                    sheets.append_rows("mentions_daily", [row])  # live
+                men_rows.append(row)
+                st["mention_total"] += men
+                st["mention_members"] += men > 0
         log(f"  {i}/{len(roster)} {m['panggilan']}")
         if on_member:  # rebuild dashboard live per-member
             try:
@@ -157,8 +235,23 @@ def run_day(client, roster, day_wib, pace, guard, on_transient, sheets, log=prin
             except Exception as e:
                 log(f"   (update dashboard gagal: {type(e).__name__})")
 
-    # Sheets sudah ditulis per-member di atas; ini hanya ringkasan.
-    return {"date": date_s, "followers": len(fol_rows), "mentions": len(men_rows), "posts": len(data_rows)}
+    # Sheets sudah ditulis per-member di atas; ini hanya ringkasan + statistik untuk pengaman.
+    return {"date": date_s, "followers": len(fol_rows), "mentions": len(men_rows), "posts": len(data_rows),
+            "redo": redo, **st}
+
+
+def health_problems(summ, refetch_tweets=True):
+    """Daftar masalah yang membuat hasil run tak bisa dipercaya (kosong = sehat)."""
+    out = []
+    if summ.get("search_error"):
+        out.append(f"search X ditolak untuk akun pembaca ({summ['search_error'][:160]}); "
+                   "mention/tweet TIDAK ditulis — ganti akun X lalu isi ulang")
+    else:
+        if summ.get("mentions") and summ.get("mention_total", 0) == 0:
+            out.append(f"SEMUA {summ['mentions']} member 0 mention — kemungkinan search X dibatasi")
+        if refetch_tweets and summ.get("tweets_refreshed", 0) == 0:
+            out.append("tidak ada satu pun tweet member ter-refresh di jendela rolling — kemungkinan search X dibatasi")
+    return out
 
 
 def _read_today(fname, date_s):

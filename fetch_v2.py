@@ -38,7 +38,11 @@ def default_pace():
 # supaya error parsial seperti "Missing TwitterUserNotSuspended" (tweet yang me-quote akun suspend) tidak cocok.
 ACCOUNT_HINTS = ("could not authenticate", "your account is suspended", "account is suspended",
                  "temporarily locked", "account is locked", "to protect our users from spam", "unusual activity",
-                 "automated behavior")
+                 "automated behavior", "denysuspendedusers", "closed gate stopped execution", "productdisabled")
+# Gate X untuk akun ditangguhkan/dibatasi: body 200 berisi data KOSONG ({"search_timeline": {}}) + errors
+# "ProductDisabled: Closed gate ... (LatestTabSrpDenySuspendedUsers)". Tanpa ini, respons dianggap error parsial
+# dan dibaca sebagai halaman kosong -> 0 tweet/0 mention senyap (insiden 21-27 Nov 2026, akun @himawariill).
+GATE_HINTS = ("closed gate stopped execution", "productdisabled", "denysuspendedusers")
 PARTIAL_ERRORS = {"n": 0}  # jumlah respons 200 yang membawa 'errors' tapi datanya tetap dipakai
 
 
@@ -71,6 +75,10 @@ def _post_tolerant(client, operation, variables):
             code, msg = errors[0].get("code", 0), errors[0].get("message", "Unknown error")
             if code == 88:
                 raise TwitterAPIError(429, f"Rate limit exceeded (code 88): {msg}")
+            gate = next((e.get("message", "") for e in errors
+                         if any(h in str(e.get("message", "")).lower() for h in GATE_HINTS)), None)
+            if gate:  # akun dibatasi X -> masalah akun (403), bukan halaman kosong
+                raise TwitterAPIError(403, f"Search diblokir untuk akun ini: {gate}")
             if not (isinstance(parsed, dict) and parsed.get("data")):
                 raise TwitterAPIError(0, f"Twitter API returned errors: {msg}")
             PARTIAL_ERRORS["n"] += 1
@@ -151,10 +159,14 @@ def save_store(path, store):
 
 
 def fetch_member(client, handle, cutoff, until, path, pace=default_pace, on_rate_limit=wait_rate_limit, log=print,
-                 on_transient=default_transient, keep_prev=False):
+                 on_transient=default_transient, keep_prev=False, unit="day", force=False):
     """Tarik semua jendela mingguan yang belum selesai untuk `handle`; return store.
 
     keep_prev=True: simpan metrik sebelumnya tiap tweet di r["prev"] (views/likes + waktu) → buat Δ vs kemarin.
+    unit="time": batas jendela pakai since_time/until_time (detik unix) — batas TEPAT (mis. 00:00 WIB), bukan
+      dibulatkan ke tanggal UTC (until:YYYY-MM-DD = 07:00 WIB → post sisa hari terakhir terlewat).
+    force=True: abaikan & jangan catat store["done"] (refetch harian rolling; jendela kosong dari run yang
+      gagal/akun diblokir tidak boleh membuat run ulang di hari yang sama melewatinya).
     """
     store = load_store(path)
     pace()
@@ -164,8 +176,8 @@ def fetch_member(client, handle, cutoff, until, path, pace=default_pace, on_rate
     end = until
     while end > cutoff:
         start = max(cutoff, end - WINDOW)
-        query = f"from:{handle} since:{start:%Y-%m-%d} until:{end:%Y-%m-%d}"
-        if query in store["done"]:
+        query = window_query(f"from:{handle}", start, end, unit)
+        if not force and query in store["done"]:
             end = start
             continue
         cursor, pages, added = None, 0, 0
@@ -195,7 +207,8 @@ def fetch_member(client, handle, cutoff, until, path, pace=default_pace, on_rate
             if not rows or not nxt or nxt == cursor:
                 break
             cursor = nxt
-        store["done"].append(query)
+        if not force:
+            store["done"].append(query)
         save_store(path, store)
         log(f"  {handle} {start:%Y-%m-%d}..{end:%Y-%m-%d}: {pages} hal, +{added}, total {len(store['tweets'])}")
         end = start
