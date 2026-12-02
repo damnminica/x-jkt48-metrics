@@ -164,7 +164,13 @@ def build(snap_dir=None, out=None, x_followers_map=None):
     dates = sorted(days)
     if not dates:
         raise SystemExit(f"Belum ada snapshot di {snap_dir}")
+    # pakai snapshot TERAKHIR yang punya follower (crawler Railway kadang hasilkan None → jangan
+    # pakai snapshot kosong sbg basis member/follower; mundur ke snapshot valid terakhir)
     latest = dates[-1]
+    for _d in reversed(dates):
+        if any(r.get("followers") for r in days[_d].values()):
+            latest = _d
+            break
     cur = days[latest]
     xf = x_followers_map if x_followers_map is not None else x_followers()
 
