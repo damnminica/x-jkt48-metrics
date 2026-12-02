@@ -758,6 +758,10 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape")closeModal();});
 (function(){
   let igD=null, done=false, sk="rank", sa=true;
   const $=id=>document.getElementById(id);
+  // registry chart IG TERPISAH dari CH dashboard X: destroyAll() X (saat data.json resolve
+  // belakangan) tak akan menghapus chart IG → fix chart kosong saat URL dibuka langsung ke #ig.
+  const IGCH={};
+  function igmk(id,cfg){ if(IGCH[id]){try{IGCH[id].destroy();}catch(e){}} const el=document.getElementById(id); if(!el)return; IGCH[id]=new Chart(el,cfg); return IGCH[id]; }
   window.__igEnsure=function(){
     if(done) return; done=true;
     fetch("ig_data.json?"+Date.now()).then(r=>r.json()).then(d=>{igD=d;render();})
@@ -799,6 +803,10 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape")closeModal();});
       <p class="foot">Follower/post via crawler publik · ${d.dates.length} snapshot (${d.dates[0]} – ${d.latest_date}).
         ${d.has_posts?`Engagement per-post (ER, likes, komentar, views Reel) via instagrapi/sesi login · update ${esc(d.posts_date||"")}. Repost & share tak tersedia di API IG.`:"Engagement per-post (ER, likes, komentar, views Reel) via jalur login akun cadangan — belum ditarik."}</p>`;
     charts(d); table(d.members);
+    // fix load-langsung-#ig: chart yg di-render sebelum layout settle bisa 0px → paksa resize 2 frame kemudian
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{
+      ["igFol","igTeam","igPost","igCross","igMatur"].forEach(id=>{ if(IGCH[id]){ try{IGCH[id].resize();}catch(e){} } });
+    }));
     $("igLbNote").textContent=d.members.some(m=>m.d_fol!=null)
       ? "Δ = perubahan follower sejak snapshot sebelumnya." : "Δ follower muncul setelah ≥2 snapshot eksak.";
     $("igTbl").querySelectorAll("th").forEach(th=>th.addEventListener("click",()=>{
@@ -806,20 +814,20 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape")closeModal();});
   }
   function charts(d){
     const top=d.members.slice(0,20);
-    mk("igFol",{type:"bar",data:{labels:top.map(m=>m.panggilan),
+    igmk("igFol",{type:"bar",data:{labels:top.map(m=>m.panggilan),
       datasets:[{data:top.map(m=>m.followers),backgroundColor:top.map(m=>teamColor(m.tim)),borderRadius:4}]},
       options:{...base(),indexAxis:"y",plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>fn(c.raw)+" follower"}}}}});
-    mk("igTeam",{type:"doughnut",data:{labels:d.teams.map(t=>t.tim),
+    igmk("igTeam",{type:"doughnut",data:{labels:d.teams.map(t=>t.tim),
       datasets:[{data:d.teams.map(t=>t.followers),backgroundColor:d.teams.map(t=>teamColor(t.tim)),borderColor:col("--panel"),borderWidth:2}]},
       options:{responsive:true,maintainAspectRatio:false,cutout:"58%",plugins:{legend:{position:"bottom",labels:{color:col("--mut"),boxWidth:12}},
         tooltip:{callbacks:{label:c=>c.label+": "+fn(c.raw)}}}}});
     const bp=[...d.members].filter(m=>m.posts!=null).sort((a,b)=>b.posts-a.posts).slice(0,12);
-    mk("igPost",{type:"bar",data:{labels:bp.map(m=>m.panggilan),
+    igmk("igPost",{type:"bar",data:{labels:bp.map(m=>m.panggilan),
       datasets:[{data:bp.map(m=>m.posts),backgroundColor:bp.map(m=>teamColor(m.tim)),borderRadius:3}]},
       options:{...base(),plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.raw+" post"}}}}});
     if(d.has_x){
       const cr=d.members.filter(m=>m.x_fol); const mx=Math.max(...cr.flatMap(m=>[m.followers,m.x_fol]));
-      mk("igCross",{type:"scatter",data:{datasets:[
+      igmk("igCross",{type:"scatter",data:{datasets:[
         ...d.teams.map(t=>({label:t.tim,data:cr.filter(m=>m.tim===t.tim).map(m=>({x:m.x_fol,y:m.followers,n:m.panggilan,r:m.ig_x_ratio})),
           backgroundColor:teamColor(t.tim),pointRadius:5,pointHoverRadius:7})),
         {label:"IG = X",type:"line",data:[{x:0,y:0},{x:mx,y:mx}],borderColor:col("--line"),borderDash:[6,5],borderWidth:1,pointRadius:0}
@@ -830,7 +838,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape")closeModal();});
     }
     if(d.maturity&&d.maturity.some(b=>b.med_like_per1k!=null)){
       const mb=d.maturity;
-      mk("igMatur",{data:{labels:mb.map(b=>b.label),datasets:[
+      igmk("igMatur",{data:{labels:mb.map(b=>b.label),datasets:[
         {type:"line",label:"Like / 1k follower (median)",data:mb.map(b=>b.med_like_per1k),borderColor:col("--accent"),backgroundColor:"transparent",tension:.3,pointRadius:3,yAxisID:"y"},
         {type:"line",label:"Views Reel / 1k (median)",data:mb.map(b=>b.med_view_per1k),borderColor:col("--accent2"),backgroundColor:"transparent",tension:.3,pointRadius:3,yAxisID:"y2"}
       ]},options:{...base(),plugins:{legend:{position:"bottom",labels:{color:col("--mut"),boxWidth:12}}},
